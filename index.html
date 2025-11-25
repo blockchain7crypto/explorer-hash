@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Explorer Dashboard</title>
+
+<style>
+    body {
+        margin: 0;
+        background: #0b0f17;
+        color: #fff;
+        font-family: Arial, sans-serif;
+    }
+
+    header {
+        background: #111822;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #1f2b3a;
+    }
+
+    .logo {
+        font-size: 24px;
+        font-weight: bold;
+        color: #ffc107;
+    }
+
+    nav a {
+        color: #bbb;
+        margin-left: 20px;
+        text-decoration: none;
+    }
+
+    nav a:hover {
+        color: #ffc107;
+    }
+
+    .container {
+        width: 90%;
+        margin: auto;
+        margin-top: 30px;
+    }
+
+    .section-title {
+        font-size: 22px;
+        margin-bottom: 10px;
+    }
+
+    /* Market Ticker */
+    .ticker-box {
+        background: #131a26;
+        padding: 20px;
+        border-radius: 8px;
+        display: flex;
+        overflow-x: auto;
+    }
+
+    .coin-card {
+        background: #1b2333;
+        padding: 15px;
+        margin-right: 12px;
+        border-radius: 8px;
+        min-width: 130px;
+        text-align: center;
+    }
+
+    /* Explorer */
+    .explorer-box {
+        margin-top: 40px;
+        background: #131a26;
+        padding: 20px;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    input {
+        width: 280px;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        margin-top: 10px;
+        outline: none;
+    }
+
+    button {
+        padding: 12px 20px;
+        background: #ffc107;
+        border: none;
+        border-radius: 8px;
+        margin-left: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        color: #000;
+    }
+
+    .result-box {
+        margin-top: 20px;
+        background: #1b2333;
+        padding: 20px;
+        border-radius: 10px;
+        display: none;
+    }
+
+    #statusText {
+        font-size: 26px;
+        font-weight: bold;
+    }
+
+    .pending { color: orange; }
+    .success { color: #00ff90; }
+    .failed { color: red; }
+
+    @media(max-width: 600px) {
+        nav { display: none; }
+        input { width: 200px; }
+    }
+</style>
+
+</head>
+<body>
+
+<header>
+    <div class="logo">CryptoTrack</div>
+    <nav>
+        <a href="#">Market</a>
+        <a href="#">Explorer</a>
+        <a href="#">Wallet</a>
+    </nav>
+</header>
+
+<div class="container">
+
+    <!-- MARKET PRICES -->
+    <h2 class="section-title">Market Prices</h2>
+    <div class="ticker-box" id="marketBox">Loading...</div>
+
+    <!-- BLOCKCHAIN EXPLORER -->
+    <div class="explorer-box">
+        <h2>Blockchain Transaction Explorer</h2>
+        <p>Enter transaction hash (TXID)</p>
+
+        <input id="txInput" placeholder="Enter transaction hash...">
+        <button onclick="checkTX()">Check</button>
+
+        <div class="result-box" id="resultBox">
+            <h3>Status:</h3>
+            <p id="statusText">Loading...</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/* ------------------ MARKET PRICES ------------------ */
+async function loadMarket() {
+    const box = document.getElementById("marketBox");
+    box.innerHTML = "";
+
+    let url = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd";
+
+    try {
+        let res = await fetch(url);
+        let data = await res.json();
+
+        data.slice(0, 10).forEach(c => {
+            box.innerHTML += `
+                <div class="coin-card">
+                    <h4>${c.name}</h4>
+                    <p>$${c.current_price}</p>
+                </div>
+            `;
+        });
+    } catch (e) {
+        box.innerHTML = "Failed to load prices.";
+    }
+}
+loadMarket();
+
+/* ------------------ BLOCKCHAIN LOOKUP ------------------ */
+async function checkTX() {
+    const txid = document.getElementById("txInput").value.trim();
+    const box = document.getElementById("resultBox");
+    const statusText = document.getElementById("statusText");
+
+    if (txid.length < 20) {
+        alert("Invalid transaction hash.");
+        return;
+    }
+
+    box.style.display = "block";
+    statusText.innerHTML = "Checking...";
+
+    /* INSERT YOUR API KEY HERE */
+    const API_KEY = "PUT_YOUR_API_KEY_HERE";
+
+    /* EXAMPLE: BSC Mainnet (BscScan) */
+    const url =
+        `https://api.bscscan.com/api?module=transaction&action=gettxreceiptstatus&txhash=${txid}&apikey=${API_KEY}`;
+
+    try {
+        let res = await fetch(url);
+        let data = await res.json();
+
+        if (!data.status) {
+            statusText.innerHTML = "Error reading transaction.";
+            statusText.className = "";
+            return;
+        }
+
+        if (data.result.status === "1") {
+            statusText.innerHTML = "SUCCESS";
+            statusText.className = "success";
+        } else if (data.result.status === "0") {
+            statusText.innerHTML = "FAILED";
+            statusText.className = "failed";
+        } else {
+            statusText.innerHTML = "PENDING";
+            statusText.className = "pending";
+        }
+
+    } catch (err) {
+        statusText.innerHTML = "Network error.";
+        statusText.className = "";
+    }
+}
+</script>
+
+</body>
+</html>
